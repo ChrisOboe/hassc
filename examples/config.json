@@ -1,0 +1,68 @@
+{
+  "device": {
+    "name": "chump",
+    "unique_id": "chump"
+  },
+  "buttons": [
+    {
+      "id": "reboot",
+      "name": "Reboot",
+      "program": "/run/current-system/sw/bin/systemctl",
+      "args": ["reboot"],
+      "timeout_ms": 30000
+    },
+    {
+      "id": "uptime_cmd",
+      "name": "Uptime",
+      "program": "/run/current-system/sw/bin/uptime",
+      "timeout_ms": 5000
+    }
+  ],
+  "file_sensors": [
+    {
+      "id": "load_avg",
+      "name": "Load Average",
+      "path": "/proc/loadavg",
+      "read_interval_ms": 10000
+    },
+    {
+      "id": "uptime",
+      "name": "System Uptime",
+      "path": "/proc/uptime",
+      "read_interval_ms": 30000
+    }
+  ],
+  "dbus_buttons": [
+    {
+      "id": "dbus_reboot",
+      "name": "Reboot (D-Bus)",
+      "bus": "system",
+      "service": "org.freedesktop.systemd1",
+      "object_path": "/org/freedesktop/systemd1",
+      "interface": "org.freedesktop.systemd1.Manager",
+      "method": "Reboot"
+    },
+    {
+      "id": "restart_traefik",
+      "name": "Restart Traefik",
+      "bus": "system",
+      "service": "org.freedesktop.systemd1",
+      "object_path": "/org/freedesktop/systemd1",
+      "interface": "org.freedesktop.systemd1.Manager",
+      "method": "RestartUnit",
+      "args": ["traefik.service", "replace"]
+    }
+  ],
+  "dbus_sensors": [
+    {
+      "id": "hostname",
+      "name": "Hostname",
+      "bus": "system",
+      "service": "org.freedesktop.hostname1",
+      "object_path": "/org/freedesktop/hostname1",
+      "interface": "org.freedesktop.hostname1",
+      "property": "Hostname",
+      "read_interval_ms": 60000
+    }
+  ]
+}
