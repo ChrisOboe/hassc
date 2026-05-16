@@ -10,10 +10,11 @@ import (
 )
 
 type Client struct {
-	client mqttlib.Client
-	broker string
-	opts   *mqttlib.ClientOptions
-	mu     sync.Mutex
+	client           mqttlib.Client
+	broker           string
+	opts             *mqttlib.ClientOptions
+	mu               sync.Mutex
+	reconnectActions []func(mqttlib.Client)
 }
 
 type Config struct {
@@ -34,6 +35,7 @@ func NewClient(cfg Config, clientID string, willTopic, willPayload string) (*Cli
 	opts := mqttlib.NewClientOptions().
 		AddBroker(brokerURL).
 		SetClientID(clientID).
+		SetCleanSession(false).
 		SetAutoReconnect(true).
 		SetConnectRetry(true).
 		SetMaxReconnectInterval(30 * time.Second).
@@ -50,18 +52,19 @@ func NewClient(cfg Config, clientID string, willTopic, willPayload string) (*Cli
 		opts.SetWill(willTopic, willPayload, 1, true)
 	}
 
-	opts.SetOnConnectHandler(func(c mqttlib.Client) {
-		slog.Info("MQTT connected", "broker", brokerURL)
-	})
-
-	opts.SetConnectionLostHandler(func(c mqttlib.Client, err error) {
-		slog.Warn("MQTT connection lost", "error", err)
-	})
-
-	return &Client{
+	cl := &Client{
 		opts:   opts,
 		broker: brokerURL,
-	}, nil
+	}
+
+	opts.SetOnConnectHandler(func(c mqttlib.Client) {
+		slog.Info("MQTT connected", "broker", brokerURL)
+		for _, action := range cl.reconnectActions {
+			action(c)
+		}
+	})
+
+	return cl, nil
 }
 
 func (c *Client) Connect() error {
@@ -94,6 +97,10 @@ func (c *Client) Close(offlineTopic string) {
 		_ = c.Publish(offlineTopic, 1, true, []byte("offline"))
 	}
 	c.Disconnect()
+}
+
+func (c *Client) AddReconnectAction(fn func(mqttlib.Client)) {
+	c.reconnectActions = append(c.reconnectActions, fn)
 }
 
 func (c *Client) IsConnected() bool {

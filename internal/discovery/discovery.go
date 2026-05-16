@@ -7,12 +7,13 @@ import (
 )
 
 type DeviceDiscovery struct {
-	Device       DeviceInfo                 `json:"dev"`
-	Origin       OriginInfo                 `json:"o"`
-	Components   map[string]ComponentConfig `json:"cmps"`
-	StateTopic   string                     `json:"state_topic,omitempty"`
-	CommandTopic string                     `json:"cmd_t,omitempty"`
-	QoS          int                        `json:"qos"`
+	Device            DeviceInfo                 `json:"dev"`
+	Origin            OriginInfo                 `json:"o"`
+	Components        map[string]ComponentConfig `json:"cmps"`
+	StateTopic        string                     `json:"state_topic,omitempty"`
+	CommandTopic      string                     `json:"cmd_t,omitempty"`
+	AvailabilityTopic string                     `json:"avty_t,omitempty"`
+	QoS               int                        `json:"qos"`
 }
 
 type DeviceInfo struct {
@@ -122,8 +123,9 @@ func BuildPayload(cfg *config.Config) (*DeviceDiscovery, error) {
 			SWVer: "0.1.0",
 			URL:   "https://github.com/ChrisOboe/hassc",
 		},
-		Components: components,
-		QoS:        1,
+		Components:        components,
+		AvailabilityTopic: AvailabilityTopic(cfg.Device.UniqueID),
+		QoS:               1,
 	}, nil
 }
 

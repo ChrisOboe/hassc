@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"os"
 
+	mqttlib "github.com/eclipse/paho.mqtt.golang"
+
 	"github.com/ChrisOboe/hassc/internal/button"
 	"github.com/ChrisOboe/hassc/internal/config"
 	"github.com/ChrisOboe/hassc/internal/dbus"
@@ -98,6 +100,11 @@ func main() {
 	}
 
 	_ = client.Publish(discovery.AvailabilityTopic(cfg.Device.UniqueID), 1, true, []byte("online"))
+
+	client.AddReconnectAction(func(client mqttlib.Client) {
+		client.Publish(discovery.AvailabilityTopic(cfg.Device.UniqueID), 1, true, "online")
+		client.Publish(discovery.DiscoveryTopic(cfg.Device.UniqueID), 1, true, discoBytes)
+	})
 
 	buttonRunner := button.NewProgramRunner(client, cfg.Device.UniqueID, cfg.Buttons)
 	if err := buttonRunner.Start(); err != nil {
